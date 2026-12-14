@@ -976,36 +976,39 @@ export function HomeScreen(props: HomeScreenProps) {
 
   const topSpacer = Platform.OS === "ios" ? undefined : <HomeTopContentSpacer />;
 
+  // Custom build: the machine and project scope stays visible on Android too, not only in the menu.
+  const listFilters = workspace ? (
+    <ThreadListFilters
+      gutter={sidebarSurface ? 8 : 0}
+      environments={props.environments}
+      projects={pickableProjectGroups(
+        sortHomeProjectScopes({
+          scopes: projectScopes,
+          threads: props.threads,
+          pendingTasks: [],
+          projectSortOrder: "updated_at",
+        }),
+      ).map((scope) => ({
+        key: scope.key,
+        label: scope.title,
+      }))}
+      selectedEnvironmentId={props.selectedEnvironmentId}
+      selectedProjectKey={props.selectedProjectKey}
+      onEnvironmentChange={props.onEnvironmentChange}
+      onProjectChange={props.onProjectChange}
+      selectionActive={selectionMode}
+      onToggleSelectionMode={
+        Platform.OS === "ios" && (visibleThreads.length > 0 || selectionMode)
+          ? () => (selectionMode ? cancelSelection() : startSelection())
+          : undefined
+      }
+    />
+  ) : null;
+
   const listHeader = (
     <>
       {topSpacer}
-      {Platform.OS === "ios" && workspace ? (
-        <ThreadListFilters
-          gutter={sidebarSurface ? 8 : 0}
-          environments={props.environments}
-          projects={pickableProjectGroups(
-            sortHomeProjectScopes({
-              scopes: projectScopes,
-              threads: props.threads,
-              pendingTasks: [],
-              projectSortOrder: "updated_at",
-            }),
-          ).map((scope) => ({
-            key: scope.key,
-            label: scope.title,
-          }))}
-          selectedEnvironmentId={props.selectedEnvironmentId}
-          selectedProjectKey={props.selectedProjectKey}
-          onEnvironmentChange={props.onEnvironmentChange}
-          onProjectChange={props.onProjectChange}
-          selectionActive={selectionMode}
-          onToggleSelectionMode={
-            visibleThreads.length > 0 || selectionMode
-              ? () => (selectionMode ? cancelSelection() : startSelection())
-              : undefined
-          }
-        />
-      ) : null}
+      {listFilters}
     </>
   );
 
@@ -1052,6 +1055,10 @@ export function HomeScreen(props: HomeScreenProps) {
     return (
       <View className={containerClassName}>
         <ScreenContent surface="screen">
+          <View style={{ paddingHorizontal: androidListGutter }}>
+            <HomeTopContentSpacer />
+            {listFilters}
+          </View>
           <View
             className="flex-1 items-center justify-center px-4"
             style={{ paddingBottom: insets.bottom }}

@@ -132,6 +132,13 @@ const ThreadProject = Schema.Struct({
 });
 const isThreadProject = Schema.is(ThreadProject);
 
+/** Custom build: threads group into project sections unless the user turns it off. */
+export function projectSectionsEnabled(preferences: {
+  readonly boringSidebarEnabled?: boolean | undefined;
+}): boolean {
+  return preferences.boringSidebarEnabled !== false;
+}
+
 export interface Preferences {
   readonly readAloud?: ReadAloudSettings;
   readonly navigationTabOrder?: readonly string[];

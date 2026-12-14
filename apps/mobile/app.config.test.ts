@@ -21,7 +21,7 @@ async function loadConfig(variant: string | undefined) {
 
 it.each(["prod"])("rejects APP_VARIANT=%j before selecting production IDs", async (value) => {
   await expect(loadConfig(value)).rejects.toThrow(
-    "APP_VARIANT must be development, preview, or production.",
+    "APP_VARIANT must be development, preview, production, or custom.",
   );
 });
 
@@ -42,4 +42,12 @@ it.each([
     { scheme: "https", host, pathPrefix: "/threads/" },
   ]);
   expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
+});
+
+it("installs the custom build beside the store app without OTA updates", async () => {
+  const config = await loadConfig("custom");
+  expect(config.name).toBe("T3 Code Custom");
+  expect(config.android?.package).toBe("com.mannymor112.t3code.custom");
+  expect(config.updates?.enabled).toBe(false);
+  expect(config.extra?.appVariant).toBe("production");
 });

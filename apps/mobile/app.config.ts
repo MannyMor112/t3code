@@ -3,7 +3,7 @@ import type { ExpoConfig } from "expo/config";
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 
-type AppVariant = "development" | "preview" | "production";
+type AppVariant = "development" | "preview" | "production" | "custom";
 
 const repoEnv = loadRepoEnv();
 Object.assign(process.env, repoEnv);
@@ -96,6 +96,15 @@ const VARIANT_CONFIG = {
     relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,
   },
+  // Personal fork build: installs beside the Play Store app.
+  custom: {
+    appName: "T3 Code Custom",
+    scheme: "t3code-custom",
+    iosBundleIdentifier: "com.mannymor112.t3code.custom",
+    androidPackage: "com.mannymor112.t3code.custom",
+    relyingParty: "clerk.t3.codes",
+    assets: RELEASE_ASSETS,
+  },
 } as const;
 
 function resolveAppVariant(value: string | undefined): AppVariant {
@@ -103,11 +112,12 @@ function resolveAppVariant(value: string | undefined): AppVariant {
     case "development":
     case "preview":
     case "production":
+    case "custom":
       return value;
     case undefined:
       return "production";
     default:
-      throw new Error("APP_VARIANT must be development, preview, or production.");
+      throw new Error("APP_VARIANT must be development, preview, production, or custom.");
   }
 }
 
@@ -247,7 +257,8 @@ const config: ExpoConfig = {
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
   updates: {
-    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
+    // The custom build must never take upstream's OTA bundles.
+    enabled: APP_VARIANT !== "custom" && repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
     url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
@@ -433,9 +444,9 @@ const config: ExpoConfig = {
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#ffffff",
+        backgroundColor: APP_VARIANT === "custom" ? "#faf9f5" : "#ffffff",
         dark: {
-          backgroundColor: "#0a0a0a",
+          backgroundColor: APP_VARIANT === "custom" ? "#262624" : "#0a0a0a",
         },
         // The welcome animation starts from this exact frame (WelcomeIntro). The legacy
         // full-screen mode is the only way to fit it to the screen width.
@@ -487,9 +498,11 @@ const config: ExpoConfig = {
     "./plugins/withAndroidTabletOrientation.cjs",
     "./plugins/withAndroidFreshLaunchIntent.cjs",
     ...(isIosPersonalTeamBuild ? ["./plugins/withoutIosPersonalTeamCapabilities.cjs"] : []),
+    ...(APP_VARIANT === "custom" ? ["./plugins/withCustomReleaseSigning.cjs"] : []),
   ],
   extra: {
-    appVariant: APP_VARIANT,
+    // The custom build behaves as a release build at runtime.
+    appVariant: APP_VARIANT === "custom" ? "production" : APP_VARIANT,
     iosPersonalTeamBuild: isIosPersonalTeamBuild,
     relay: {
       url: repoEnv.T3CODE_RELAY_URL ?? null,

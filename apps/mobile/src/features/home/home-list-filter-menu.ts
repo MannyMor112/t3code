@@ -53,6 +53,11 @@ export function buildHomeListFilterMenuItems(
     readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
     readonly onProjectChange: (projectKey: string | null) => void;
     readonly onSelectThreads?: () => void;
+    /** Group threads into one section per project, or list them flat. */
+    readonly projectSections?: {
+      readonly enabled: boolean;
+      readonly onToggle: () => void;
+    };
   },
   resolve: MessageResolver = mSource,
 ): AppBarMenuItem[] {
@@ -67,13 +72,24 @@ export function buildHomeListFilterMenuItems(
           },
         ]
       : []),
+    ...(props.projectSections
+      ? [
+          {
+            id: "project-sections",
+            title: resolve(msg("Group by project")),
+            icon: "folder",
+            selected: props.projectSections.enabled,
+            onPress: props.projectSections.onToggle,
+          },
+        ]
+      : []),
     {
       id: "environment",
-      title: resolve(msg({ context: "filter menu heading" })`Environment`),
+      title: resolve(msg({ context: "filter menu heading" })`Machine`),
       items: [
         {
           id: "all-environments",
-          title: resolve(msg("All environments")),
+          title: resolve(msg("All machines")),
           selected: props.selectedEnvironmentId === null,
           onPress: () => props.onEnvironmentChange(null),
         },

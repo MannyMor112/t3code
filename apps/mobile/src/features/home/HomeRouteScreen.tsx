@@ -53,6 +53,7 @@ import { useSelectWorkspaceTab } from "../layout/workspace/useSelectWorkspaceTab
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { WorkspaceListEmptyDetail } from "../layout/workspace/WorkspaceListEmptyDetail";
 import { WorkspaceListHeader } from "../layout/workspace/WorkspaceListHeader";
+import { useThreadListShelfPreferences } from "../threads/use-thread-list-shelf-preferences";
 import { buildHomeListFilterMenuItems, homeListFilterEnvironments } from "./home-list-filter-menu";
 
 export function HomeRouteScreen() {
@@ -132,6 +133,7 @@ export function HomeRouteScreen() {
     unsettleThread,
   } = threadListActions;
   const pendingTasks = usePendingNewTasks();
+  const shelfPreferences = useThreadListShelfPreferences();
   const { openPendingTask, confirmDeletePendingTask } =
     usePendingTaskListActions(selectThreadRoute);
   const machines = useAtomValue(
@@ -221,6 +223,10 @@ export function HomeRouteScreen() {
               selectedProjectKey,
               onEnvironmentChange: setSelectedEnvironmentId,
               onProjectChange: setSelectedProjectKey,
+              projectSections: {
+                enabled: shelfPreferences.boringSidebarEnabled,
+                onToggle: shelfPreferences.toggleProjectSections,
+              },
               ...(hasSelectableThreads && !effectiveSelection.active
                 ? { onSelectThreads: () => setSelection(enterThreadSelection()) }
                 : {}),

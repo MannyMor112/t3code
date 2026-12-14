@@ -580,6 +580,7 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
   readonly scope: HomeProjectScope;
   readonly collapsed: boolean;
   readonly hiddenCount: number;
+  readonly threadCount: number;
   readonly dot: ProjectFolderDot | null;
   readonly disabled?: boolean;
   readonly pane?: "screen" | "sidebar";
@@ -604,7 +605,7 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
             ? gt`${{ project: scope.title }}, working`
             : scope.title;
   return (
-    <View className={cn("mt-2 flex-row items-center", sidebarPane ? "pl-3 pr-1" : "pl-5 pr-3")}>
+    <View className={cn("mt-4 flex-row items-center", sidebarPane ? "pl-3 pr-1" : "pl-5 pr-3")}>
       <Pressable
         accessibilityLabel={folderLabel}
         accessibilityRole="button"
@@ -635,9 +636,9 @@ const ThreadListProjectFolderHeader = memo(function ThreadListProjectFolderHeade
         {props.dot ? (
           <View className={cn("h-1.5 w-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[props.dot])} />
         ) : null}
-        {props.collapsed && props.hiddenCount > 0 ? (
+        {props.threadCount > 0 ? (
           <Text className={cn("shrink-0 text-xs tabular-nums", mutedText)}>
-            {props.hiddenCount}
+            {props.threadCount}
           </Text>
         ) : null}
       </Pressable>
@@ -964,6 +965,7 @@ export function renderThreadListProjectFolderRow(input: {
       scope={scope}
       collapsed={input.item.collapsed}
       hiddenCount={input.item.hiddenCount}
+      threadCount={input.item.threadCount}
       dot={input.item.dot}
       disabled={input.item.disabled}
       onToggle={input.onToggle}

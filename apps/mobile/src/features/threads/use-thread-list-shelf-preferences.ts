@@ -4,6 +4,7 @@ import type { ThreadListGroupHeading } from "@t3tools/client-runtime/state/threa
 import { AsyncResult } from "effect/reactivity";
 import { useMemo } from "react";
 
+import { projectSectionsEnabled } from "../../persistence/mobile-preferences";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 
@@ -18,7 +19,7 @@ export function useThreadListShelfPreferences() {
   const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled !== false;
   const workingShelfExpanded =
     loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;
-  const boringSidebarEnabled = loaded && preferencesResult.value.boringSidebarEnabled === true;
+  const boringSidebarEnabled = loaded && projectSectionsEnabled(preferencesResult.value);
   const collapsedFolders = loaded
     ? preferencesResult.value.threadListCollapsedProjectFolders
     : null;
@@ -65,6 +66,13 @@ export function useThreadListShelfPreferences() {
     });
   };
 
+  const toggleProjectSections = () => {
+    if (!loaded) return;
+    void savePreferences({
+      transform: (current) => ({ boringSidebarEnabled: !projectSectionsEnabled(current) }),
+    });
+  };
+
   const toggleThreadGroup = ({ section, group }: ThreadListGroupHeading) => {
     if (!loaded) return;
     void savePreferences({
@@ -92,5 +100,6 @@ export function useThreadListShelfPreferences() {
     toggleSnoozedShelf,
     toggleWorkingShelf,
     toggleProjectFolder,
+    toggleProjectSections,
   } as const;
 }

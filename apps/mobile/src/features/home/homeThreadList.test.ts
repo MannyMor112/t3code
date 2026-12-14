@@ -5,6 +5,11 @@ import type {
 import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
+import {
+  buildBoringProjectFolderScopes,
+  toProjectFolderGroups,
+} from "@t3tools/client-runtime/state/home-project-scopes";
+
 import { buildHomeProjectScopes } from "./homeThreadList";
 import { makeThreadShellFixture } from "../../test-fixtures";
 import { buildThreadListItems } from "../threads/threadList";
@@ -143,5 +148,107 @@ describe("home project scopes", () => {
         projectGroupingMode: "repository",
       }),
     ).toHaveLength(2);
+  });
+});
+
+describe("home project sections", () => {
+  const environmentId = EnvironmentId.make("environment-1");
+  const now = "2026-06-02T00:00:00.000Z";
+  const projects = ["alpha", "beta"].map((name) =>
+    makeProject({ environmentId, id: ProjectId.make(name), title: name }),
+  );
+  const threads = [
+    makeThread({
+      environmentId,
+      projectId: projects[0]!.id,
+      id: ThreadId.make("alpha-old"),
+      title: "alpha old",
+      updatedAt: "2026-06-01T01:00:00.000Z",
+    }),
+    makeThread({
+      environmentId,
+      projectId: projects[1]!.id,
+      id: ThreadId.make("beta-new"),
+      title: "beta new",
+      updatedAt: "2026-06-01T05:00:00.000Z",
+    }),
+    makeThread({
+      environmentId,
+      projectId: projects[0]!.id,
+      id: ThreadId.make("alpha-new"),
+      title: "alpha new",
+      updatedAt: "2026-06-01T03:00:00.000Z",
+    }),
+    makeThread({
+      environmentId,
+      projectId: projects[1]!.id,
+      id: ThreadId.make("beta-pinned"),
+      title: "beta pinned",
+      pinnedAt: "2026-06-01T00:00:00.000Z",
+    }),
+  ];
+
+  function layout(collapsedKeys: ReadonlySet<string> = new Set()) {
+    const scopes = buildHomeProjectScopes({
+      projects,
+      environmentId: null,
+      projectGroupingMode: "separate",
+    });
+    const folderScopes = buildBoringProjectFolderScopes({
+      projectScopes: scopes,
+      threads,
+      filterScope: null,
+    });
+    return {
+      folderScopes,
+      layout: buildThreadListItems({
+        threads,
+        environmentId: null,
+        searchQuery: "",
+        now,
+        projectFolders: {
+          groups: toProjectFolderGroups(folderScopes, false),
+          collapsedKeys,
+          showAllKeys: new Set(),
+        },
+      }),
+    };
+  }
+
+  it("lists one section per project with its threads beneath and a thread count", () => {
+    const { folderScopes, layout: result } = layout();
+    const folders = result.projectFolders ?? [];
+    expect(folders.map((folder) => folder.key)).toEqual(folderScopes.map((scope) => scope.key));
+    expect(folders.map((folder) => folder.threadCount)).toEqual(
+      folderScopes.map((scope) => (scope.title === "alpha" ? 2 : 1)),
+    );
+    for (const folder of folders) {
+      const scope = folderScopes.find((candidate) => candidate.key === folder.key)!;
+      const rows = result.items.slice(folder.startIndex, folder.startIndex + folder.rowCount);
+      expect(rows.every((row) => row.thread.projectId === scope.representative.id)).toBe(true);
+    }
+  });
+
+  it("keeps the newest-first order inside a section and pinned threads above the sections", () => {
+    const { layout: result } = layout();
+    expect(result.items[0]!.thread.id).toBe("beta-pinned");
+    const alphaRows = result.items
+      .filter((item) => item.thread.projectId === projects[0]!.id)
+      .map((item) => item.thread.id);
+    expect(alphaRows).toEqual(["alpha-new", "alpha-old"]);
+  });
+
+  it("hides a collapsed section's threads but still counts them", () => {
+    const alphaKey = layout().folderScopes.find((scope) => scope.title === "alpha")!.key;
+    const { layout: result } = layout(new Set([alphaKey]));
+    const alpha = result.projectFolders!.find((folder) => folder.key === alphaKey)!;
+    expect(alpha).toMatchObject({ collapsed: true, rowCount: 0, threadCount: 2 });
+    expect(result.items.some((item) => item.thread.projectId === projects[0]!.id)).toBe(false);
+  });
+
+  it("lists every thread flat when sections are off", () => {
+    const result = buildThreadListItems({ threads, environmentId: null, searchQuery: "", now });
+    expect(result.projectFolders ?? null).toBeNull();
+    expect(result.items).toHaveLength(threads.length);
   });
 });

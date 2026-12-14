@@ -515,6 +515,8 @@ export interface ThreadListProjectFolder {
   readonly startIndex: number;
   readonly rowCount: number;
   readonly hiddenCount: number;
+  /** Every active thread in the folder, listed or hidden. */
+  readonly threadCount: number;
   readonly dot: ProjectFolderDot | null;
   readonly canShowLess: boolean;
 }
@@ -589,6 +591,7 @@ export function buildProjectFolderSections(input: {
       startIndex: input.startIndex + visibleThreads.length,
       rowCount: shown.length,
       hiddenCount: hiddenThreads.length,
+      threadCount: threads.length,
       dot: resolveProjectFolderDot(hiddenThreads),
       canShowLess: showAll && hidden.length > 0,
     });
@@ -803,6 +806,7 @@ export interface ThreadListProjectFolderListItem {
   readonly folderKey: string;
   readonly collapsed: boolean;
   readonly hiddenCount: number;
+  readonly threadCount: number;
   readonly dot: ProjectFolderDot | null;
   readonly disabled: boolean;
 }
@@ -839,6 +843,7 @@ export function spliceProjectFolderListItems<Item>(
       folderKey: folder.key,
       collapsed: folder.collapsed,
       hiddenCount: folder.hiddenCount,
+      threadCount: folder.threadCount,
       dot: folder.dot,
       disabled: shelfDisabled,
     });
@@ -866,6 +871,7 @@ export function projectFolderListItemsAreEqual(
       prev.folderKey === item.folderKey &&
       prev.collapsed === item.collapsed &&
       prev.hiddenCount === item.hiddenCount &&
+      prev.threadCount === item.threadCount &&
       prev.dot === item.dot &&
       prev.disabled === item.disabled
     );

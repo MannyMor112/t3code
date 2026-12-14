@@ -54,6 +54,7 @@ import {
   useThreadShell,
   useVisibleThreadShells,
 } from "../../state/entities";
+import { projectSectionsEnabled } from "../../persistence/mobile-preferences";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useThreadSearch } from "../../state/queries";
 import { requestThreadMessageJump } from "../threads/threadMessageJump";
@@ -258,7 +259,7 @@ export function CommandPalette(props: {
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const boringSidebarEnabled = useAtomValue(mobilePreferencesAtom, (prefs) =>
     AsyncResult.isSuccess(prefs) && prefs.value.labsWarningAccepted
-      ? prefs.value.boringSidebarEnabled === true
+      ? projectSectionsEnabled(prefs.value)
       : null,
   );
   const environments = useWorkspaceEnvironments();
