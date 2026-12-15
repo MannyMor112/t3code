@@ -31,19 +31,18 @@ pairing link/QR code over your LAN or Tailscale.
 dispatch. It builds a signed arm64 release APK, uploads it as an artifact, and attaches it
 to a GitHub Release tagged `custom-v<date>-<run>`.
 
-It needs two repository secrets (Settings > Secrets and variables > Actions):
+Release APKs are signed with `.github/custom-release.p12`, a PKCS12 keystore committed
+encrypted (AES-256); key alias `t3custom`. Its password is the one repository secret the
+build needs, `ANDROID_KEYSTORE_PASSWORD` (Settings > Secrets and variables > Actions). Keep
+a copy of the password: GitHub cannot show a secret again.
 
-- `ANDROID_KEYSTORE_BASE64`: the release keystore, base64 encoded.
-- `ANDROID_KEYSTORE_PASSWORD`: its store and key password (key alias `t3custom`).
-
-Keep the same keystore forever: Android only installs an update signed with the same key.
-If you lose it, generate a new one, update both secrets, and uninstall the old app once
-before installing the next build:
+Keep the same keystore: Android only installs an update signed with the same key. To
+replace it, generate a new one with a long random password, commit it in place of the old
+file, update the secret, and uninstall the old app once before installing the next build:
 
 ```bash
-keytool -genkeypair -storetype PKCS12 -keystore release.jks -alias t3custom \
+keytool -genkeypair -storetype PKCS12 -keystore .github/custom-release.p12 -alias t3custom \
   -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=T3 Code Custom"
-base64 -w0 release.jks > release.jks.base64
 ```
 
 ## Updating from upstream

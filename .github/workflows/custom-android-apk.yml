@@ -74,18 +74,17 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Write signing keystore
+      # The keystore is committed encrypted (PKCS12, AES-256); only its password is secret.
+      - name: Configure signing
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD repository secrets (see docs/custom-fork.md)."
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_PASSWORD repository secret (see docs/custom-fork.md)."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           {
-            echo "T3_CUSTOM_KEYSTORE_FILE=$RUNNER_TEMP/release.jks"
+            echo "T3_CUSTOM_KEYSTORE_FILE=$GITHUB_WORKSPACE/.github/custom-release.p12"
             echo "T3_CUSTOM_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
           } >> "$GITHUB_ENV"
 
